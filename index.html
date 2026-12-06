@@ -598,25 +598,25 @@
     <div class="wrap">
       <p class="section-kicker">Index</p>
       <div class="index-grid">
-        <a href="#keep"><span class="idx-num">01</span><span class="idx-name">Keep</span><span class="idx-domain">storage</span></a>
+        <a href="#cairn"><span class="idx-num">01</span><span class="idx-name">Cairn</span><span class="idx-domain">storage</span></a>
         <a href="#quire"><span class="idx-num">02</span><span class="idx-name">Quire</span><span class="idx-domain">crdt</span></a>
         <a href="#vouch"><span class="idx-num">03</span><span class="idx-name">Vouch</span><span class="idx-domain">authorization</span></a>
         <a href="#heddle"><span class="idx-num">04</span><span class="idx-name">Heddle</span><span class="idx-domain">resolution</span></a>
         <a href="#solstice"><span class="idx-num">05</span><span class="idx-name">Solstice</span><span class="idx-domain">time</span></a>
         <a href="#nomen"><span class="idx-num">06</span><span class="idx-name">Nomen</span><span class="idx-domain">dns</span></a>
-        <a href="#ferry"><span class="idx-num">07</span><span class="idx-name">Ferry</span><span class="idx-domain">transfer</span></a>
-        <a href="#sumer"><span class="idx-num">08</span><span class="idx-name">Sumer</span><span class="idx-domain">money</span></a>
+        <a href="#lighter"><span class="idx-num">07</span><span class="idx-name">Lighter</span><span class="idx-domain">transfer</span></a>
+        <a href="#scrip"><span class="idx-num">08</span><span class="idx-name">Scrip</span><span class="idx-domain">money</span></a>
         <a href="#jitter"><span class="idx-num">09</span><span class="idx-name">Jitter</span><span class="idx-domain">faults</span></a>
         <a href="#batten"><span class="idx-num">10</span><span class="idx-name">Batten</span><span class="idx-domain">migrations</span></a>
       </div>
     </div>
   </section>
 
-  <article class="entry" id="keep">
+  <article class="entry" id="cairn">
     <div class="rail">
       <span class="num">01</span>
-      <h2><a href="https://github.com/M-2000-0/keep" target="_blank" rel="noopener">Keep</a></h2>
-      <p class="stack">Rust · crate <code>keep</code><br>MIT</p>
+      <h2><a href="https://github.com/M-2000-0/cairn" target="_blank" rel="noopener">Cairn</a></h2>
+      <p class="stack">Rust · crate <code>cairn</code><br>MIT</p>
     </div>
     <div class="body">
       <p class="tagline">A key-value store that survives the crash you didn't plan for.</p>
@@ -734,11 +734,11 @@
     </div>
   </article>
 
-  <article class="entry" id="ferry">
+  <article class="entry" id="lighter">
     <div class="rail">
       <span class="num">07</span>
-      <h2><a href="https://github.com/M-2000-0/ferry" target="_blank" rel="noopener">Ferry</a></h2>
-      <p class="stack">TypeScript · npm <code>ferry</code><br>MIT</p>
+      <h2><a href="https://github.com/M-2000-0/lighter" target="_blank" rel="noopener">Lighter</a></h2>
+      <p class="stack">TypeScript · npm <code>lighter</code><br>MIT</p>
     </div>
     <div class="body">
       <p class="tagline">Uploads that resume without duplicating a byte.</p>
@@ -752,11 +752,11 @@
     </div>
   </article>
 
-  <article class="entry" id="sumer">
+  <article class="entry" id="scrip">
     <div class="rail">
       <span class="num">08</span>
-      <h2><a href="https://github.com/M-2000-0/sumer" target="_blank" rel="noopener">Sumer</a></h2>
-      <p class="stack">TypeScript · npm <code>sumer</code><br>MIT</p>
+      <h2><a href="https://github.com/M-2000-0/scrip" target="_blank" rel="noopener">Scrip</a></h2>
+      <p class="stack">TypeScript · npm <code>scrip</code><br>MIT</p>
     </div>
     <div class="body">
       <p class="tagline">Money without floating point, books that always balance.</p>
@@ -844,14 +844,14 @@ CREATE INDEX CONCURRENTLY idx_accounts_plan ON accounts (plan);</textarea>
       <p><strong>All 111 tests pass.</strong> 103 were executed on this machine; the remaining eight ran on GitHub Actions on the first published build. Every repository carries the same CI workflow, on a clean Linux runner with no network access.</p>
       <p>Nomen's eight tests <strong>cannot execute locally</strong>: Windows Smart App Control blocks freshly built unsigned native binaries on this machine (error 4551, confirmed with a hello-world control binary). They pass in CI, and that distinction stays on this page because an unexecuted test is not a passing test.</p>
       <div class="tests">
-        <div><span class="n">6</span><span class="t">Keep</span></div>
+        <div><span class="n">6</span><span class="t">Cairn</span></div>
         <div><span class="n">10</span><span class="t">Quire</span></div>
         <div><span class="n">22</span><span class="t">Vouch</span></div>
         <div><span class="n">9</span><span class="t">Heddle</span></div>
         <div><span class="n">13</span><span class="t">Solstice</span></div>
         <div><span class="n">8</span><span class="t">Nomen · CI</span></div>
-        <div><span class="n">5</span><span class="t">Ferry</span></div>
-        <div><span class="n">12</span><span class="t">Sumer</span></div>
+        <div><span class="n">5</span><span class="t">Lighter</span></div>
+        <div><span class="n">12</span><span class="t">Scrip</span></div>
         <div><span class="n">7</span><span class="t">Jitter</span></div>
         <div><span class="n">19</span><span class="t">Batten</span></div>
       </div>
@@ -871,7 +871,7 @@ CREATE INDEX CONCURRENTLY idx_accounts_plan ON accounts (plan);</textarea>
 (function () {
   'use strict';
 
-  /* ---------- Keep: crash-point simulation ---------- */
+  /* ---------- Cairn: crash-point simulation ---------- */
 
   var RECORDS = 24;
   var ticksEl = document.getElementById('ticks');
@@ -894,7 +894,7 @@ CREATE INDEX CONCURRENTLY idx_accounts_plan ON accounts (plan);</textarea>
     return 8 + ('set k' + (i + 1) + ' = v' + (i + 1)).length;
   }
 
-  function renderKeep() {
+  function renderCairn() {
     var crash = Number(crashEl.value);
     var bytes = 0;
     for (var i = 0; i < crash; i++) bytes += frameSize(i);
@@ -918,10 +918,10 @@ CREATE INDEX CONCURRENTLY idx_accounts_plan ON accounts (plan);</textarea>
     }
   }
 
-  crashEl.addEventListener('input', renderKeep);
-  renderKeep();
+  crashEl.addEventListener('input', renderCairn);
+  renderCairn();
 
-  /* ---------- Sumer: strict decimal money ---------- */
+  /* ---------- Scrip: strict decimal money ---------- */
 
   var EXPONENTS = { USD: 2, EUR: 2, JPY: 0, BHD: 3 };
   var amountEl = document.getElementById('amount');
