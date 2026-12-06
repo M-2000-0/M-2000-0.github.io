@@ -1,0 +1,1071 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ten Systems — hard problems, solved small</title>
+<meta name="description" content="Ten small, dependency-free systems: crash-safe storage, CRDT text, relationship authorization, dependency resolution, time zones, DNS, resumable uploads, exact money, fault injection, and migration linting.">
+<style>
+  :root {
+    --bg: #0f0f0d;
+    --panel: #151412;
+    --ink: #e9e5dc;
+    --muted: #8f897e;
+    --faint: #6a655c;
+    --rule: #2a2823;
+    --rule-soft: #211f1b;
+    --accent: #d3452b;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+    --measure: 1080px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection { background: var(--accent); color: var(--bg); }
+
+  a { color: inherit; }
+
+  .wrap {
+    width: 100%;
+    max-width: var(--measure);
+    margin: 0 auto;
+    padding: 0 32px;
+  }
+
+  /* ---------- header ---------- */
+
+  header.site {
+    border-bottom: 1px solid var(--rule);
+    padding: 22px 0;
+  }
+
+  header.site .wrap {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .wordmark {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .wordmark span { color: var(--accent); }
+
+  nav.top {
+    display: flex;
+    gap: 22px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  nav.top a {
+    color: var(--muted);
+    text-decoration: none;
+    padding-bottom: 3px;
+    border-bottom: 1px solid transparent;
+  }
+
+  nav.top a:hover { color: var(--ink); border-bottom-color: var(--accent); }
+
+  /* ---------- hero ---------- */
+
+  .hero {
+    padding: 110px 0 76px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 34px;
+  }
+
+  h1 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(44px, 7.4vw, 88px);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    margin: 0 0 34px;
+    max-width: 14ch;
+  }
+
+  h1 em { font-style: italic; color: var(--muted); }
+
+  .lede {
+    max-width: 56ch;
+    color: var(--muted);
+    font-size: 17px;
+    margin: 0;
+  }
+
+  .lede strong { color: var(--ink); font-weight: 500; }
+
+  .meta-line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 28px;
+    margin-top: 44px;
+    padding-top: 22px;
+    border-top: 1px solid var(--rule-soft);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+
+  .meta-line b { color: var(--ink); font-weight: 500; }
+
+  /* ---------- index ---------- */
+
+  .index {
+    padding: 64px 0 70px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .section-kicker {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--faint);
+    margin: 0 0 30px;
+  }
+
+  .index-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 64px;
+    row-gap: 2px;
+  }
+
+  .index-grid a {
+    display: flex;
+    align-items: baseline;
+    gap: 18px;
+    padding: 13px 0;
+    border-bottom: 1px solid var(--rule-soft);
+    text-decoration: none;
+    color: var(--ink);
+  }
+
+  .index-grid a:hover .idx-name { color: var(--accent); }
+
+  .idx-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--faint);
+    width: 2ch;
+    flex: none;
+  }
+
+  .idx-name { font-family: var(--serif); font-size: 21px; transition: color .15s; }
+
+  .idx-domain {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+
+  /* ---------- entries ---------- */
+
+  .entry {
+    /* Match .wrap's centered measure while keeping the rule full-bleed. */
+    padding: 74px max(32px, calc((100% - var(--measure)) / 2 + 32px)) 78px;
+    border-bottom: 1px solid var(--rule);
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    column-gap: 56px;
+  }
+
+  .rail { position: relative; }
+
+  .num {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    display: block;
+    margin-bottom: 10px;
+  }
+
+  .rail h2 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 34px;
+    letter-spacing: -0.01em;
+    line-height: 1.1;
+    margin: 0 0 8px;
+  }
+
+  .rail h2 a {
+    color: inherit;
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+  }
+
+  .rail h2 a:hover { border-bottom-color: var(--accent); }
+
+  .stack {
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.8;
+    color: var(--faint);
+    margin: 0;
+    letter-spacing: 0.04em;
+  }
+
+  .body > .tagline {
+    font-family: var(--serif);
+    font-size: clamp(24px, 3vw, 32px);
+    line-height: 1.28;
+    letter-spacing: -0.01em;
+    margin: 0 0 26px;
+    max-width: 26ch;
+    text-wrap: balance;
+  }
+
+  .body p { margin: 0 0 18px; max-width: 64ch; color: var(--muted); }
+  .body p strong { color: var(--ink); font-weight: 500; }
+
+  .prevents {
+    display: grid;
+    grid-template-columns: 108px 1fr;
+    gap: 18px;
+    padding: 18px 0;
+    margin: 26px 0;
+    border-top: 1px solid var(--rule-soft);
+    border-bottom: 1px solid var(--rule-soft);
+    max-width: 64ch;
+  }
+
+  .prevents dt {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    padding-top: 3px;
+  }
+
+  .prevents dd { margin: 0; color: var(--ink); font-size: 15px; line-height: 1.55; }
+
+  .evidence {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--faint);
+    line-height: 1.75;
+    margin: 0 0 26px;
+    max-width: 62ch;
+  }
+
+  .evidence b { color: var(--muted); font-weight: 500; }
+
+  .cmd {
+    margin: 0;
+    padding: 14px 18px;
+    background: var(--panel);
+    border: 1px solid var(--rule-soft);
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--ink);
+    overflow-x: auto;
+  }
+
+  .cmd::before { content: "$ "; color: var(--faint); }
+
+  /* ---------- demo ---------- */
+
+  .demo {
+    margin-top: 34px;
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    padding: 26px 26px 24px;
+    max-width: 640px;
+  }
+
+  .demo-label {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 18px;
+  }
+
+  .demo-label span { color: var(--faint); letter-spacing: 0.04em; text-transform: none; }
+
+  .ticks { display: flex; gap: 3px; margin: 6px 0 4px; }
+
+  .tick {
+    height: 30px;
+    flex: 1;
+    background: var(--rule-soft);
+    position: relative;
+    transition: background .12s;
+  }
+
+  .tick.ok { background: #4a453c; }
+  .tick.torn { background: var(--accent); }
+
+  .tick-legend {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--faint);
+    margin-bottom: 22px;
+  }
+
+  .readout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 32px;
+    margin: 18px 0 0;
+    border-top: 1px solid var(--rule-soft);
+  }
+
+  .readout div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--rule-soft);
+    font-family: var(--mono);
+    font-size: 11.5px;
+  }
+
+  .readout dt { color: var(--faint); letter-spacing: 0.04em; }
+  .readout dd { margin: 0; color: var(--ink); text-align: right; }
+  .readout dd.warn { color: var(--accent); }
+
+  .demo label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--faint);
+    margin-bottom: 10px;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    margin: 0 0 18px;
+    background: transparent;
+  }
+
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
+
+  input[type="text"], select, textarea {
+    background: var(--bg);
+    color: var(--ink);
+    border: 1px solid var(--rule);
+    border-radius: 0;
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 10px 12px;
+    outline: none;
+  }
+
+  input[type="text"]:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+  }
+
+  input[type="text"] { flex: 1 1 180px; min-width: 0; }
+
+  select { flex: 0 0 auto; padding-right: 30px; }
+
+  textarea {
+    width: 100%;
+    min-height: 150px;
+    line-height: 1.65;
+    resize: vertical;
+    display: block;
+  }
+
+  button {
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--rule);
+    border-radius: 0;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 10px 16px;
+    cursor: pointer;
+  }
+
+  button:hover { border-color: var(--accent); color: var(--accent); }
+
+  .money-out {
+    margin-top: 20px;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 2;
+    border-top: 1px solid var(--rule-soft);
+    padding-top: 16px;
+  }
+
+  .money-out .k { color: var(--faint); }
+  .money-out .v { color: var(--ink); }
+  .money-out .bad { color: var(--accent); }
+  .money-out .good { color: #9db38a; }
+
+  .findings { margin: 18px 0 0; padding: 0; list-style: none; }
+
+  .findings li {
+    display: grid;
+    grid-template-columns: 58px 110px 1fr;
+    gap: 14px;
+    padding: 11px 0;
+    border-top: 1px solid var(--rule-soft);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    line-height: 1.55;
+  }
+
+  .findings .ln { color: var(--faint); }
+  .findings .rule { color: var(--accent); letter-spacing: 0.06em; }
+  .findings .why { color: var(--muted); }
+
+  .lint-status {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin: 16px 0 0;
+    color: var(--faint);
+  }
+
+  .lint-status.bad { color: var(--accent); }
+  .lint-status.ok { color: #9db38a; }
+
+  /* ---------- verification ---------- */
+
+  .verify { padding: 80px 0 90px; }
+
+  .verify h2 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 34px;
+    margin: 0 0 22px;
+    letter-spacing: -0.01em;
+  }
+
+  .verify p { max-width: 68ch; color: var(--muted); margin: 0 0 16px; }
+  .verify p strong { color: var(--ink); font-weight: 500; }
+
+  .tests {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 1px;
+    background: var(--rule-soft);
+    margin-top: 34px;
+    border: 1px solid var(--rule-soft);
+  }
+
+  .tests div {
+    background: var(--bg);
+    padding: 18px 16px;
+  }
+
+  .tests .n {
+    font-family: var(--serif);
+    font-size: 26px;
+    display: block;
+    line-height: 1.1;
+  }
+
+  .tests .t {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+
+  /* ---------- footer ---------- */
+
+  footer.site {
+    border-top: 1px solid var(--rule);
+    padding: 40px 0 56px;
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.9;
+    color: var(--faint);
+    letter-spacing: 0.04em;
+  }
+
+  footer.site .wrap { display: flex; justify-content: space-between; gap: 32px; flex-wrap: wrap; }
+
+  footer.site a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--rule); }
+  footer.site a:hover { color: var(--ink); border-bottom-color: var(--accent); }
+
+  /* ---------- responsive ---------- */
+
+  @media (max-width: 860px) {
+    .entry { grid-template-columns: 1fr; row-gap: 26px; padding: 58px 32px 62px; }
+    .rail { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+    .rail h2 { font-size: 30px; margin-bottom: 0; }
+    .num { margin-bottom: 0; }
+    .stack { width: 100%; }
+    .index-grid { grid-template-columns: 1fr; }
+    .tests { grid-template-columns: repeat(2, 1fr); }
+    .hero { padding: 72px 0 56px; }
+  }
+
+  @media (max-width: 560px) {
+    .wrap { padding: 0 20px; }
+    .entry { padding-left: 20px; padding-right: 20px; }
+    .readout { grid-template-columns: 1fr; }
+    .findings li { grid-template-columns: 48px 1fr; }
+    .findings .why { grid-column: 2; }
+    .prevents { grid-template-columns: 1fr; gap: 6px; }
+    .demo { padding: 20px 18px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="wordmark" href="#top">Ten Systems<span>.</span></a>
+    <nav class="top" aria-label="Sections">
+      <a href="#index">Index</a>
+      <a href="#verify">Verification</a>
+      <a href="https://github.com/M-2000-0" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow">Systems portfolio — 2026</p>
+      <h1>Ten hard problems, <em>solved small.</em></h1>
+      <p class="lede">Each project isolates one problem that is genuinely hard to get right — crash recovery, convergent text, authorization graphs, version solving — and settles it in a few hundred lines with <strong>no dependencies</strong>, an adversarial test suite, and an honest scope line. The point is not the feature list. It is that the invariants hold under attack.</p>
+      <div class="meta-line">
+        <span><b>10</b> repositories</span>
+        <span><b>111</b> tests</span>
+        <span><b>0</b> runtime dependencies</span>
+        <span><b>3</b> languages</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="index" id="index">
+    <div class="wrap">
+      <p class="section-kicker">Index</p>
+      <div class="index-grid">
+        <a href="#keep"><span class="idx-num">01</span><span class="idx-name">Keep</span><span class="idx-domain">storage</span></a>
+        <a href="#quire"><span class="idx-num">02</span><span class="idx-name">Quire</span><span class="idx-domain">crdt</span></a>
+        <a href="#vouch"><span class="idx-num">03</span><span class="idx-name">Vouch</span><span class="idx-domain">authorization</span></a>
+        <a href="#heddle"><span class="idx-num">04</span><span class="idx-name">Heddle</span><span class="idx-domain">resolution</span></a>
+        <a href="#solstice"><span class="idx-num">05</span><span class="idx-name">Solstice</span><span class="idx-domain">time</span></a>
+        <a href="#nomen"><span class="idx-num">06</span><span class="idx-name">Nomen</span><span class="idx-domain">dns</span></a>
+        <a href="#ferry"><span class="idx-num">07</span><span class="idx-name">Ferry</span><span class="idx-domain">transfer</span></a>
+        <a href="#sumer"><span class="idx-num">08</span><span class="idx-name">Sumer</span><span class="idx-domain">money</span></a>
+        <a href="#jitter"><span class="idx-num">09</span><span class="idx-name">Jitter</span><span class="idx-domain">faults</span></a>
+        <a href="#batten"><span class="idx-num">10</span><span class="idx-name">Batten</span><span class="idx-domain">migrations</span></a>
+      </div>
+    </div>
+  </section>
+
+  <article class="entry" id="keep">
+    <div class="rail">
+      <span class="num">01</span>
+      <h2><a href="https://github.com/M-2000-0/keep" target="_blank" rel="noopener">Keep</a></h2>
+      <p class="stack">Rust · crate <code>keep</code><br>MIT</p>
+    </div>
+    <div class="body">
+      <p class="tagline">A key-value store that survives the crash you didn't plan for.</p>
+      <p>An append-only log with CRC-framed records, torn-write recovery, and snapshot compaction. Every write is durable before it is acknowledged; every reopen verifies the log and truncates the first frame that fails its checksum instead of trusting a half-written tail.</p>
+      <dl class="prevents">
+        <dt>Prevents</dt>
+        <dd>A power cut landing mid-fsync and the store coming back up with a record that exists but cannot be decoded — or worse, decoding into the wrong value.</dd>
+      </dl>
+      <p class="evidence"><b>6 tests</b> · crash injected at every byte offset of a frame, plus compaction and durability; the reference reader replays the log independently to cross-check.</p>
+      <pre class="cmd"><code>cargo test --release</code></pre>
+
+      <div class="demo">
+        <p class="demo-label">Try it <span>— the same invariant, simulated in the browser</span></p>
+        <label for="crash">Crash point — records durably committed before the power dies</label>
+        <input id="crash" type="range" min="0" max="24" value="17" step="1">
+        <div class="ticks" id="ticks" role="img" aria-label="24 log frames: recovered, torn, and unwritten"></div>
+        <div class="tick-legend"><span>frame 1</span><span>frame 24</span></div>
+        <dl class="readout" aria-live="polite">
+          <div><dt>recovered</dt><dd id="k-rec">17 / 24 records</dd></div>
+          <div><dt>bytes replayed</dt><dd id="k-bytes"></dd></div>
+          <div><dt>torn tail</dt><dd id="k-torn"></dd></div>
+          <div><dt>checksum failures</dt><dd id="k-crc"></dd></div>
+        </dl>
+      </div>
+    </div>
+  </article>
+
+  <article class="entry" id="quire">
+    <div class="rail">
+      <span class="num">02</span>
+      <h2><a href="https://github.com/M-2000-0/quire" target="_blank" rel="noopener">Quire</a></h2>
+      <p class="stack">TypeScript · npm <code>quire</code><br>MIT</p>
+    </div>
+    <div class="body">
+      <p class="tagline">Two editors, one document, no server deciding.</p>
+      <p>An RGA sequence CRDT: characters carry Lamport-stamped identifiers, deletions leave tombstones, and any two replicas converge after exchanging their states in either direction. There is no merge conflict because there is no merge — only a deterministic total order that both sides already agree on.</p>
+      <dl class="prevents">
+        <dt>Prevents</dt>
+        <dd>Last-writer-wins overwriting a paragraph because two people typed in it at the same second, and the “fix” being a server round-trip before every keystroke.</dd>
+      </dl>
+      <p class="evidence"><b>10 tests</b> · fuzzed convergence over random interleavings, concurrent insert ordering, tombstone accounting, and snapshot round-trips.</p>
+      <pre class="cmd"><code>npm test</code></pre>
+    </div>
+  </article>
+
+  <article class="entry" id="vouch">
+    <div class="rail">
+      <span class="num">03</span>
+      <h2><a href="https://github.com/M-2000-0/vouch" target="_blank" rel="noopener">Vouch</a></h2>
+      <p class="stack">Python · package <code>vouch</code><br>MIT</p>
+    </div>
+    <div class="body">
+      <p class="tagline">Permissions as a graph, not a pile of if-statements.</p>
+      <p>A Zanzibar-style relationship store. Tuples read like sentences — <code>document:report#viewer@user:ana</code>, <code>group:eng#member@group:platform#member</code> — and one evaluator answers every check by walking the graph with union, intersection, and parent traversal, with cycle detection and a depth bound.</p>
+      <dl class="prevents">
+        <dt>Prevents</dt>
+        <dd>“Can Ana read this document?” being answered by three ad-hoc queries in three endpoints with subtly different semantics, and nobody noticing until an audit.</dd>
+      </dl>
+      <p class="evidence"><b>22 tests</b> · direct, union, intersection, nested groups, cycles that must deny rather than hang, and a 100k-tuple benchmark that completes in roughly half a second.</p>
+      <pre class="cmd"><code>python -m unittest discover -s tests -v</code></pre>
+    </div>
+  </article>
+
+  <article class="entry" id="heddle">
+    <div class="rail">
+      <span class="num">04</span>
+      <h2><a href="https://github.com/M-2000-0/heddle" target="_blank" rel="noopener">Heddle</a></h2>
+      <p class="stack">Rust · crate <code>heddle</code><br>MIT</p>
+    </div>
+    <div class="body">
+      <p class="tagline">A resolver that explains why it failed.</p>
+      <p>PubGrub-style version solving over semver ranges: newest-first preference, backtracking when a choice becomes impossible, and conflict derivation that narrows a failure down to the packages and ranges actually responsible.</p>
+      <dl class="prevents">
+        <dt>Prevents</dt>
+        <dd>The resolver returning “no solution” after forty seconds, leaving you to bisect your own dependency tree by hand to find the two constraints that cannot coexist.</dd>
+      </dl>
+      <p class="evidence"><b>9 tests</b> · preference order, forced backtracking, diamond dependencies, and failure explanations asserted on their exact content, not just their existence.</p>
+      <pre class="cmd"><code>cargo test --release</code></pre>
+    </div>
+  </article>
+
+  <article class="entry" id="solstice">
+    <div class="rail">
+      <span class="num">05</span>
+      <h2><a href="https://github.com/M-2000-0/solstice" target="_blank" rel="noopener">Solstice</a></h2>
+      <p class="stack">Python · package <code>solstice</code><br>MIT</p>
+    </div>
+    <div class="body">
+      <p class="tagline">Scheduling that respects the clock change.</p>
+      <p>Wall-clock rules expanded through a real zone database, with every occurrence resolved to an instant. Times inside a spring-forward gap and times repeated by a fall-back overlap get explicit, documented answers via <code>fold=0</code> and <code>fold=1</code> — not silent guessing.</p>
+      <dl class="prevents">
+        <dt>Prevents</dt>
+        <dd>A daily 02:30 job that runs twice in November, not at all in March, and skips a day when the offset shifts — the kind of bug that appears twice a year and is blamed on everything else.</dd>
+      </dl>
+      <p class="evidence"><b>13 tests</b> · gaps, overlaps, both fold values, rules spanning DST transitions, and zoneinfo-backed conversions.</p>
+      <pre class="cmd"><code>python -m unittest discover -s tests -v</code></pre>
+    </div>
+  </article>
+
+  <article class="entry" id="nomen">
+    <div class="rail">
+      <span class="num">06</span>
+      <h2><a href="https://github.com/M-2000-0/nomen" target="_blank" rel="noopener">Nomen</a></h2>
+      <p class="stack">Rust · crate + binary <code>nomen</code><br>MIT</p>
+    </div>
+    <div class="body">
+      <p class="tagline">DNS, parsed from the bytes up.</p>
+      <p>The wire format by hand: header flags, question encoding, answer records, and name compression pointers — including the loop a malicious packet can build out of them. A TTL cache with an injected clock makes expiry testable to the second.</p>
+      <dl class="prevents">
+        <dt>Prevents</dt>
+        <dd>Trusting a stub resolver you cannot inspect when a response arrives with a pointer that loops back on itself, or a TTL you never actually enforce.</dd>
+      </dl>
+      <p class="evidence"><b>8 tests</b> · compression round-trips, pointer-loop rejection, TTL expiry with an injected clock. Verified in CI — the suite runs on Linux, where the binary is allowed to execute.</p>
+      <pre class="cmd"><code>nomen example.com --type MX</code></pre>
+    </div>
+  </article>
+
+  <article class="entry" id="ferry">
+    <div class="rail">
+      <span class="num">07</span>
+      <h2><a href="https://github.com/M-2000-0/ferry" target="_blank" rel="noopener">Ferry</a></h2>
+      <p class="stack">TypeScript · npm <code>ferry</code><br>MIT</p>
+    </div>
+    <div class="body">
+      <p class="tagline">Uploads that resume without duplicating a byte.</p>
+      <p>Chunked uploads with server-tracked offsets, per-chunk sha256 checksums, and idempotent replay: resuming an upload ID continues where the last acknowledged chunk ended, and re-sending a chunk that already committed is a no-op rather than a corruption.</p>
+      <dl class="prevents">
+        <dt>Prevents</dt>
+        <dd>A dropped connection at 90% forcing a full restart, and a naive retry writing the same chunk twice into the final file.</dd>
+      </dl>
+      <p class="evidence"><b>5 tests</b> · interruption and resume, idempotent replay, checksum rejection, and progress reporting across chunk boundaries.</p>
+      <pre class="cmd"><code>npm test</code></pre>
+    </div>
+  </article>
+
+  <article class="entry" id="sumer">
+    <div class="rail">
+      <span class="num">08</span>
+      <h2><a href="https://github.com/M-2000-0/sumer" target="_blank" rel="noopener">Sumer</a></h2>
+      <p class="stack">TypeScript · npm <code>sumer</code><br>MIT</p>
+    </div>
+    <div class="body">
+      <p class="tagline">Money without floating point, books that always balance.</p>
+      <p>Amounts are <code>bigint</code> minor units with explicit currency exponents — two for dollars, zero for yen, three for dinars. The ledger is double-entry: every post must sum to zero, idempotency keys make retries safe, and operations are serialized so concurrent posts cannot interleave into an inconsistent book.</p>
+      <dl class="prevents">
+        <dt>Prevents</dt>
+        <dd>Pennies vanishing into binary floating point, a retried payment posting twice, and a ledger where the sum of debits quietly stops matching credits.</dd>
+      </dl>
+      <p class="evidence"><b>12 tests</b> · zero-sum enforcement, idempotent reposts, negative allocation with exact remainder distribution, and per-currency exponents.</p>
+      <pre class="cmd"><code>npm test</code></pre>
+
+      <div class="demo">
+        <p class="demo-label">Try it <span>— the same parser as the library, in the browser</span></p>
+        <label for="amount">Amount — strict decimal, no exponent, no grouping</label>
+        <div class="row">
+          <input id="amount" type="text" value="1250.35" spellcheck="false" autocomplete="off">
+          <select id="currency" aria-label="Currency">
+            <option value="USD">USD · 2</option>
+            <option value="EUR">EUR · 2</option>
+            <option value="JPY">JPY · 0</option>
+            <option value="BHD">BHD · 3</option>
+          </select>
+        </div>
+        <div class="money-out" aria-live="polite">
+          <div><span class="k">minor units </span><span class="v" id="m-minor">—</span></div>
+          <div><span class="k">canonical   </span><span class="v" id="m-format">—</span></div>
+          <div><span class="k">float check </span><span id="m-float">—</span></div>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <article class="entry" id="jitter">
+    <div class="rail">
+      <span class="num">09</span>
+      <h2><a href="https://github.com/M-2000-0/jitter" target="_blank" rel="noopener">Jitter</a></h2>
+      <p class="stack">TypeScript · npm <code>jitter</code><br>MIT</p>
+    </div>
+    <div class="body">
+      <p class="tagline">Fault injection with a seed you can replay.</p>
+      <p>A proxy in front of any HTTP target that applies a scenario — delay, status errors, truncated bodies, connection resets, duplicated requests — driven by a seeded PRNG. The same seed and scenario always produce the same sequence of faults, so a failing integration test can be reproduced exactly.</p>
+      <dl class="prevents">
+        <dt>Prevents</dt>
+        <dd>Heisenbugs: “it only fails sometimes.” A flaky failure that cannot be replayed is a bug report that never closes.</dd>
+      </dl>
+      <p class="evidence"><b>7 tests</b> · determinism under a fixed seed, each fault class affecting exactly the intended bytes, and clean pass-through when no fault fires.</p>
+      <pre class="cmd"><code>npm test</code></pre>
+    </div>
+  </article>
+
+  <article class="entry" id="batten">
+    <div class="rail">
+      <span class="num">10</span>
+      <h2><a href="https://github.com/M-2000-0/batten" target="_blank" rel="noopener">Batten</a></h2>
+      <p class="stack">Python · package <code>batten</code><br>MIT</p>
+    </div>
+    <div class="body">
+      <p class="tagline">Migrations that don't take the database down.</p>
+      <p>A SQL tokenizer plus a small rule set for statements that lock a live table: type rewrites, <code>SET NOT NULL</code>, backfilling defaults, non-concurrent index builds, drops, and renames. It runs in CI and exits non-zero, so the dangerous migration fails in review instead of at deploy.</p>
+      <dl class="prevents">
+        <dt>Prevents</dt>
+        <dd>A three-word migration holding an ACCESS EXCLUSIVE lock for eight minutes on a table with traffic, discovered only when every request starts timing out.</dd>
+      </dl>
+      <p class="evidence"><b>19 tests</b> · tokenizer edge cases (comments, quotes, dollar-quoting) and each of the six rules, including the safe variants that must not fire.</p>
+      <pre class="cmd"><code>python -m batten migration.sql --json</code></pre>
+
+      <div class="demo">
+        <p class="demo-label">Try it <span>— the same six rules, applied in the browser</span></p>
+        <label for="sql">Migration</label>
+        <textarea id="sql" spellcheck="false">ALTER TABLE accounts ALTER COLUMN email SET NOT NULL;
+ALTER TABLE accounts ADD COLUMN plan text DEFAULT 'free';
+CREATE INDEX idx_accounts_email ON accounts (email);
+ALTER TABLE accounts ALTER COLUMN balance TYPE numeric(20,2);
+CREATE INDEX CONCURRENTLY idx_accounts_plan ON accounts (plan);</textarea>
+        <ul class="findings" id="findings" aria-live="polite"></ul>
+        <p class="lint-status" id="lint-status">—</p>
+      </div>
+    </div>
+  </article>
+
+  <section class="verify" id="verify">
+    <div class="wrap">
+      <p class="section-kicker">Verification</p>
+      <h2>What “done” means here.</h2>
+      <p><strong>All 111 tests pass.</strong> 103 were executed on this machine; the remaining eight ran on GitHub Actions on the first published build. Every repository carries the same CI workflow, on a clean Linux runner with no network access.</p>
+      <p>Nomen's eight tests <strong>cannot execute locally</strong>: Windows Smart App Control blocks freshly built unsigned native binaries on this machine (error 4551, confirmed with a hello-world control binary). They pass in CI, and that distinction stays on this page because an unexecuted test is not a passing test.</p>
+      <div class="tests">
+        <div><span class="n">6</span><span class="t">Keep</span></div>
+        <div><span class="n">10</span><span class="t">Quire</span></div>
+        <div><span class="n">22</span><span class="t">Vouch</span></div>
+        <div><span class="n">9</span><span class="t">Heddle</span></div>
+        <div><span class="n">13</span><span class="t">Solstice</span></div>
+        <div><span class="n">8</span><span class="t">Nomen · CI</span></div>
+        <div><span class="n">5</span><span class="t">Ferry</span></div>
+        <div><span class="n">12</span><span class="t">Sumer</span></div>
+        <div><span class="n">7</span><span class="t">Jitter</span></div>
+        <div><span class="n">19</span><span class="t">Batten</span></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <div>Ten Systems · built with stdlib only · MIT</div>
+    <div><a href="https://github.com/M-2000-0" target="_blank" rel="noopener">github.com/M-2000-0</a> · 111 tests verified</div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- Keep: crash-point simulation ---------- */
+
+  var RECORDS = 24;
+  var ticksEl = document.getElementById('ticks');
+  var crashEl = document.getElementById('crash');
+  var recEl = document.getElementById('k-rec');
+  var bytesEl = document.getElementById('k-bytes');
+  var tornEl = document.getElementById('k-torn');
+  var crcEl = document.getElementById('k-crc');
+
+  var ticks = [];
+  for (var i = 0; i < RECORDS; i++) {
+    var t = document.createElement('span');
+    t.className = 'tick';
+    ticks.push(t);
+    ticksEl.appendChild(t);
+  }
+
+  // Deterministic frame sizes: 8-byte header + payload "set kNN = vNN".
+  function frameSize(i) {
+    return 8 + ('set k' + (i + 1) + ' = v' + (i + 1)).length;
+  }
+
+  function renderKeep() {
+    var crash = Number(crashEl.value);
+    var bytes = 0;
+    for (var i = 0; i < crash; i++) bytes += frameSize(i);
+
+    ticks.forEach(function (t, i) {
+      t.className = 'tick' + (i < crash ? ' ok' : (i === crash && crash < RECORDS ? ' torn' : ''));
+    });
+
+    recEl.textContent = crash + ' / ' + RECORDS + ' records';
+    bytesEl.textContent = bytes.toLocaleString('en-US') + ' bytes';
+    if (crash === RECORDS) {
+      tornEl.textContent = 'none — clean shutdown';
+      crcEl.textContent = '0';
+      crcEl.className = '';
+    } else {
+      // The torn frame got its header plus part of its payload, never a full frame.
+      var partial = 8 + Math.max(1, Math.floor((frameSize(crash) - 8) / 3));
+      tornEl.textContent = partial + ' bytes discarded';
+      crcEl.textContent = '1 (frame ' + (crash + 1) + ')';
+      crcEl.className = 'warn';
+    }
+  }
+
+  crashEl.addEventListener('input', renderKeep);
+  renderKeep();
+
+  /* ---------- Sumer: strict decimal money ---------- */
+
+  var EXPONENTS = { USD: 2, EUR: 2, JPY: 0, BHD: 3 };
+  var amountEl = document.getElementById('amount');
+  var currencyEl = document.getElementById('currency');
+  var minorEl = document.getElementById('m-minor');
+  var formatEl = document.getElementById('m-format');
+  var floatEl = document.getElementById('m-float');
+
+  function parseMinor(text, exponent) {
+    var t = String(text).trim();
+    var m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(t);
+    if (!m) return { error: 'not a plain decimal' };
+    var frac = m[3] || '';
+    if (frac.length > exponent) {
+      return { error: 'at most ' + exponent + ' decimal place' + (exponent === 1 ? '' : 's') };
+    }
+    var padded = frac + new Array(Math.max(0, exponent - frac.length) + 1).join('0');
+    var units = BigInt(m[2] + padded);
+    return { minor: (m[1] === '-' ? -units : units) };
+  }
+
+  function formatMinor(minor, exponent) {
+    var neg = minor < 0n;
+    var digits = (neg ? -minor : minor).toString();
+    if (exponent === 0) return (neg ? '-' : '') + digits;
+    digits = digits.padStart(exponent + 1, '0');
+    var cut = digits.length - exponent;
+    return (neg ? '-' : '') + digits.slice(0, cut) + '.' + digits.slice(cut);
+  }
+
+  function renderMoney() {
+    var exp = EXPONENTS[currencyEl.value];
+    var result = parseMinor(amountEl.value, exp);
+    if (result.error) {
+      minorEl.textContent = 'error: ' + result.error;
+      minorEl.className = 'v bad';
+      formatEl.textContent = '—';
+      formatEl.className = 'v';
+      floatEl.textContent = 'nothing inferred';
+      floatEl.className = 'bad';
+      return;
+    }
+    minorEl.textContent = result.minor.toString() + ' ' + currencyEl.value;
+    minorEl.className = 'v';
+    formatEl.textContent = formatMinor(result.minor, exp) + ' ' + currencyEl.value;
+    formatEl.className = 'v';
+    if (result.minor === 30n) {
+      floatEl.textContent = '0.1 + 0.2 = 0.30000000000000004 in float; 30 cents is exact';
+      floatEl.className = 'good';
+    } else {
+      floatEl.textContent = 'exact — no float involved';
+      floatEl.className = 'good';
+    }
+  }
+
+  amountEl.addEventListener('input', renderMoney);
+  currencyEl.addEventListener('change', renderMoney);
+  renderMoney();
+
+  /* ---------- Batten: migration lint ---------- */
+
+  var RULES = [
+    {
+      id: 'BT001',
+      test: /alter\s+column\s+\S+\s+type/i,
+      why: 'rewrites the table under an ACCESS EXCLUSIVE lock'
+    },
+    {
+      id: 'BT002',
+      test: /alter\s+column\s+\S+\s+set\s+not\s+null/i,
+      why: 'full-table scan while every writer is blocked'
+    },
+    {
+      id: 'BT003',
+      test: /add\s+column\s+.*\bdefault\b/i,
+      why: 'default backfills every existing row in one transaction'
+    },
+    {
+      id: 'BT004',
+      test: /create\s+(?:unique\s+)?index\b/i,
+      unless: /concurrently/i,
+      why: 'blocks writes for the entire index build'
+    },
+    {
+      id: 'BT005',
+      test: /drop\s+column\b/i,
+      why: 'irreversible, and breaks running deploys that still read it'
+    },
+    {
+      id: 'BT006',
+      test: /rename\s+column\b/i,
+      why: 'old code cannot see the new name during rollout'
+    }
+  ];
+
+  var sqlEl = document.getElementById('sql');
+  var findingsEl = document.getElementById('findings');
+  var statusEl = document.getElementById('lint-status');
+
+  function lint() {
+    var lines = sqlEl.value.split('\n');
+    var findings = [];
+
+    lines.forEach(function (line, index) {
+      // Strip comment-only lines the way the tokenizer would classify them.
+      var code = line.replace(/--.*$/, '');
+      if (!code.trim()) return;
+      RULES.forEach(function (rule) {
+        if (rule.test.test(code) && !(rule.unless && rule.unless.test(code))) {
+          findings.push({ line: index + 1, id: rule.id, why: rule.why });
+        }
+      });
+    });
+
+    findingsEl.textContent = '';
+    findings.forEach(function (f) {
+      var li = document.createElement('li');
+      var ln = document.createElement('span');
+      ln.className = 'ln';
+      ln.textContent = 'L' + f.line;
+      var id = document.createElement('span');
+      id.className = 'rule';
+      id.textContent = f.id;
+      var why = document.createElement('span');
+      why.className = 'why';
+      why.textContent = f.why;
+      li.appendChild(ln);
+      li.appendChild(id);
+      li.appendChild(why);
+      findingsEl.appendChild(li);
+    });
+
+    if (findings.length === 0) {
+      statusEl.textContent = 'no blocking statements — exit 0';
+      statusEl.className = 'lint-status ok';
+    } else {
+      statusEl.textContent = findings.length + (findings.length === 1 ? ' finding' : ' findings') + ' — exit 1';
+      statusEl.className = 'lint-status bad';
+    }
+  }
+
+  sqlEl.addEventListener('input', lint);
+  lint();
+}());
+</script>
+</body>
+</html>
